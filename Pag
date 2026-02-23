@@ -1,0 +1,154 @@
+import React, { useState, useEffect } from "react"; import { Card, CardContent } from "@/components/ui/card"; import { Button } from "@/components/ui/button"; import { ShoppingCart, Plus, Minus, Settings, LogOut } from "lucide-react"; import { motion } from "framer-motion";
+
+// 🔴 CONFIGURACIÓN MARCA const BRAND = { primary: "bg-red-600", secondary: "bg-black", };
+
+const WHATSAPP_NUMBER = "56979553144"; const ADMIN_PASSWORD = "1234"; // 🔐 CAMBIAR CONTRASEÑA
+
+export default function SushiDeliveryPro() { const [products, setProducts] = useState([]); const [cart, setCart] = useState([]); const [adminMode, setAdminMode] = useState(false); const [logged, setLogged] = useState(false); const [password, setPassword] = useState(""); const [deliveryCost, setDeliveryCost] = useState(0); const [comuna, setComuna] = useState("Centro");
+
+// 🔄 BASE DE DATOS LOCAL (simulación persistente) useEffect(() => { const savedProducts = localStorage.getItem("products"); if (savedProducts) { setProducts(JSON.parse(savedProducts)); } else { const initial = [ { id: 1, name: "Handroll Pollo Queso", price: 3990, image: "https://images.unsplash.com/photo-1607301406259-dfb186e15de8" }, { id: 2, name: "Hamburguesa Casera", price: 5990, image: "https://images.unsplash.com/photo-1550547660-d9450f859349" } ]; setProducts(initial); localStorage.setItem("products", JSON.stringify(initial)); } }, []);
+
+useEffect(() => { localStorage.setItem("products", JSON.stringify(products)); }, [products]);
+
+const addToCart = (product) => { const existing = cart.find((item) => item.id === product.id); if (existing) { setCart(cart.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item )); } else { setCart([...cart, { ...product, quantity: 1 }]); } };
+
+const updateQuantity = (id, amount) => { setCart(cart .map((item) => item.id === id ? { ...item, quantity: item.quantity + amount } : item ) .filter((item) => item.quantity > 0) ); };
+
+// 🚚 CÁLCULO DELIVERY POR COMUNA useEffect(() => { const costos = { Centro: 1500, Sindempart: 2000, LaHerradura: 2500, }; setDeliveryCost(costos[comuna] || 2000); }, [comuna]);
+
+const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0); const total = subtotal + deliveryCost;
+
+// 📲 WHATSAPP const handleWhatsAppCheckout = () => { const message = Hola! Quiero pedir:%0A${cart .map(item => • ${item.name} x${item.quantity} = $${item.price * item.quantity}) .join("%0A")}%0A%0ASubtotal: $${subtotal}%0ADelivery (${comuna}): $${deliveryCost}%0ATotal: $${total};
+
+window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${message}`, "_blank");
+
+};
+
+// 💳 SIMULACIÓN PAGO ONLINE const handleOnlinePayment = () => { alert("Aquí se integra WebPay, MercadoPago o Flow."); };
+
+// 🔐 LOGIN ADMIN const handleLogin = () => { if (password === ADMIN_PASSWORD) { setLogged(true); } else { alert("Contraseña incorrecta"); } };
+
+const addProduct = () => { const name = prompt("Nombre producto"); const price = prompt("Precio"); if (!name || !price) return;
+
+setProducts([
+  ...products,
+  {
+    id: Date.now(),
+    name,
+    price: parseInt(price),
+    image: "https://via.placeholder.com/300"
+  }
+]);
+
+};
+
+return ( <div className={min-h-screen ${BRAND.secondary} text-white p-4 pb-40}> <header className="flex justify-between items-center mb-6"> <h1 className="text-2xl font-bold">Tu Local Delivery PRO</h1> <div className="flex gap-4 items-center"> <ShoppingCart /> <Settings className="cursor-pointer" onClick={() => setAdminMode(!adminMode)} /> </div> </header>
+
+{/* CATÁLOGO */}
+  <section className="grid grid-cols-2 gap-4">
+    {products.map((product) => (
+      <motion.div key={product.id} whileHover={{ scale: 1.05 }}>
+        <Card className="rounded-2xl overflow-hidden bg-zinc-900">
+          <img src={product.image} alt={product.name} className="h-32 w-full object-cover" />
+          <CardContent className="p-3">
+            <h2 className="text-lg font-semibold">{product.name}</h2>
+            <p className="text-sm text-gray-400">${product.price.toLocaleString()}</p>
+            <Button className={`mt-2 w-full ${BRAND.primary}`} onClick={() => addToCart(product)}>
+              Agregar
+            </Button>
+          </CardContent>
+        </Card>
+      </motion.div>
+    ))}
+  </section>
+
+  {/* ADMIN */}
+  {adminMode && !logged && (
+    <div className="mt-6 bg-zinc-800 p-4 rounded-2xl">
+      <h2 className="text-lg font-bold mb-2">Login Administrador</h2>
+      <input
+        type="password"
+        placeholder="Contraseña"
+        className="w-full p-2 text-black rounded mb-2"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <Button className="w-full" onClick={handleLogin}>Ingresar</Button>
+    </div>
+  )}
+
+  {adminMode && logged && (
+    <div className="mt-6 bg-zinc-800 p-4 rounded-2xl">
+      <h2 className="text-lg font-bold mb-2">Panel Administrador</h2>
+      <Button className="w-full mb-2" onClick={addProduct}>Agregar Producto</Button>
+      <Button className="w-full" onClick={() => setLogged(false)}>
+        <LogOut className="mr-2" size={16}/> Cerrar Sesión
+      </Button>
+    </div>
+  )}
+
+  {/* CARRITO */}
+  {cart.length > 0 && (
+    <section className="fixed bottom-0 left-0 right-0 bg-zinc-900 p-4 rounded-t-2xl shadow-lg">
+      <h2 className="text-lg font-bold mb-2">Tu Pedido</h2>
+
+      <select
+        className="w-full p-2 text-black rounded mb-2"
+        value={comuna}
+        onChange={(e) => setComuna(e.target.value)}
+      >
+        <option>Centro</option>
+        <option>Sindempart</option>
+        <option>LaHerradura</option>
+      </select>
+
+      {cart.map((item) => (
+        <div key={item.id} className="flex justify-between items-center mb-2">
+          <span>{item.name} x{item.quantity}</span>
+          <div className="flex gap-2">
+            <Button size="icon" onClick={() => updateQuantity(item.id, -1)}>
+              <Minus size={16} />
+            </Button>
+            <Button size="icon" onClick={() => updateQuantity(item.id, 1)}>
+              <Plus size={16} />
+            </Button>
+          </div>
+        </div>
+      ))}
+
+      <div className="mt-2 font-bold">
+        Subtotal: ${subtotal.toLocaleString()} <br/>
+        Delivery: ${deliveryCost.toLocaleString()} <br/>
+        Total: ${total.toLocaleString()}
+      </div>
+
+      <Button className={`mt-3 w-full ${BRAND.primary}`} onClick={handleWhatsAppCheckout}>
+        Pedir por WhatsApp
+      </Button>
+
+      <Button className="mt-2 w-full bg-green-600" onClick={handleOnlinePayment}>
+        Pagar Online
+      </Button>
+    </section>
+  )}
+</div>
+
+); }
+
+/* 🚀 LISTO PARA PRODUCCIÓN
+
+1. Crear cuenta en Vercel.com
+
+
+2. Subir proyecto
+
+
+3. Deploy automático
+
+
+4. Integrar SDK real de WebPay / MercadoPago / Flow en handleOnlinePayment()
+
+
+5. Para base de datos profesional usar Firebase o Supabase */
+
+
